@@ -242,3 +242,7 @@ mvn test
 
 Coverage is measured with JaCoCo. After `mvn test` the HTML report is in `target/site/jacoco/index.html`.
 The summary of results, coverage by package, and an explanation of the intentionally uncovered code are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+
+## Contributor
+
+Alex
