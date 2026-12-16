@@ -1,0 +1,17 @@
+services:
+  rental-tracker:
+    build: .
+    image: rental-tracker
+    # A console application: it needs the keyboard (stdin) and a terminal (the hidden password prompt).
+    stdin_open: true
+    tty: true
+    environment:
+      # Time is stored in UTC and shown in this time zone (set TZ in the shell or in a .env file to change it).
+      TZ: ${TZ:-Europe/Kyiv}
+    volumes:
+      - rental-tracker-data:/data
+
+volumes:
+  rental-tracker-data:
+    # A fixed name (without the project prefix): "docker run -v rental-tracker-data:/data" uses the same data.
+    name: rental-tracker-data

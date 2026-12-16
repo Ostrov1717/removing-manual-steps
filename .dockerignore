@@ -1,0 +1,7 @@
+# Not sent to the image build: build results, local data and logs, IDE files.
+.git
+target
+*.db
+*.log
+.idea
+*.iml

@@ -1,0 +1,78 @@
+Table users {
+  id         INTEGER [pk, increment]
+  username   TEXT    [not null, unique]
+  password   TEXT
+  created_at TEXT    [not null, default: `strftime('%Y-%m-%d %H:%M', 'now')`]
+}
+
+Table listed_items {
+  item_id      INTEGER [pk, increment]
+  owner_id     INTEGER [not null]
+  item_name    TEXT    [not null]
+  description  TEXT    [not null]
+  cost_per_day INTEGER [not null]
+  status       TEXT    [not null, note: "CHECK: available, rented, unlisted"]
+  created_at   TEXT    [not null, default: `strftime('%Y-%m-%d %H:%M', 'now')`]
+
+  indexes {
+    (owner_id, status, item_id) [name: 'idx_items_owner']
+  }
+}
+
+Table rentals {
+  rental_id   INTEGER [pk, increment]
+  item_id     INTEGER [not null]
+  renter_id   INTEGER [not null]
+  start_time  TEXT    [not null]
+  end_time    TEXT    [not null]
+  returned_at TEXT
+  status      TEXT    [not null, note: "CHECK: active, closed"]
+
+  indexes {
+    (item_id, status) [name: 'idx_rentals_item']
+  }
+}
+
+// Foreign key relationships
+
+Ref: listed_items.owner_id > users.id
+
+Ref: rentals.item_id > listed_items.item_id
+
+Ref: rentals.renter_id > users.id
+
+//
+
+Records users (id, username, password) {
+  1, 'liisa',  null
+  2, 'meelis', null
+  3, 'marili', null
+  4, 'siim',   null
+}
+
+Records listed_items (item_id, owner_id, item_name, description, cost_per_day, status) {
+  1,  1, 'Ladder',          '6-step aluminium ladder',  500,  'available'
+  2,  1, 'Drill',           'Cordless hammer drill',     400,  'rented'
+  3,  1, 'Tent',            '4-person dome tent',        800,  'unlisted'
+  4,  1, 'Pressure washer', 'Electric, 110 bar',         700,  'available'
+  5,  1, 'Sander',          'Random orbital sander',     300,  'available'
+  6,  1, 'Chainsaw',        'Petrol, 40cm bar',          900,  'rented'
+  7,  1, 'Gazebo',          '3x3m pop-up gazebo',        600,  'available'
+  8,  1, 'Wheelbarrow',     '90L builders barrow',       200,  'available'
+  9,  1, 'Hedge trimmer',   'Electric, 60cm blade',      400,  'available'
+  10, 1, 'Tile cutter',     'Manual, 600mm',             500,  'rented'
+  11, 1, 'Cement mixer',    '120L drum',                1200,  'rented'
+  12, 1, 'Scaffold tower',  '4m working height',        1500,  'rented'
+  13, 1, 'Generator',       'Petrol, 2.2kW',            1000,  'rented'
+  14, 1, 'Jigsaw',          'Corded, variable speed',    300,  'unlisted'
+}
+
+Records rentals (rental_id, item_id, renter_id, start_time, end_time, returned_at, status) {
+  1, 2,  2, '2026-06-16 14:30', '2026-06-19 14:30', null,               'active'
+  2, 6,  3, '2026-06-17 09:00', '2026-06-20 09:00', null,               'active'
+  3, 10, 4, '2026-06-15 12:00', '2026-06-18 12:00', null,               'active'
+  4, 11, 2, '2026-06-18 10:00', '2026-06-22 10:00', null,               'active'
+  5, 12, 3, '2026-06-14 08:00', '2026-06-17 08:00', null,               'active'
+  6, 13, 4, '2026-06-17 16:00', '2026-06-21 16:00', null,               'active'
+  7, 1,  4, '2026-06-01 10:00', '2026-06-05 10:00', '2026-06-05 12:10', 'closed'
+}
