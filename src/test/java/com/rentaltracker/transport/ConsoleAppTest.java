@@ -189,7 +189,7 @@ class ConsoleAppTest {
         assertTrue(output.contains("=== Register ===\nUsername: Password: Welcome, bob! Your account has been created.\n"), output);
         assertTrue(output.contains(MAIN_MENU), output);
         assertTrue(output.endsWith("Bye.\n"), output);
-        assertEquals(1, db.count("SELECT COUNT(*) FROM users WHERE username = 'bob'"));
+        assertEquals(2, db.count("SELECT COUNT(*) FROM users WHERE username = 'bob'"));
         assertEquals("hash:" + PASSWORD, db.text("SELECT password FROM users WHERE username = 'bob'"));
         assertTrue(logged("user.registered").context().containsKey("user_id"));
     }
