@@ -6,7 +6,7 @@
 |---|-------------------------------------------------------------------|
 | Application | Rental Tracker (console, SQLite)                                  |
 | Version / commit | `1.0-SNAPSHOT`                                                      |
-| Date of the run | `2026-12-15T09:59:22+02:00`                                       |
+| Date of the run | `2026-12-17T12:43:15+02:00`                                       |
 | JDK / OS | `21.0.12`/`Windows 10`                                                     |
 | Test framework | JUnit Jupiter 5.11.4, Maven Surefire 3.5.2                        |
 | Coverage tool | JaCoCo `0.8.12` (version)                                         |
@@ -23,10 +23,10 @@ mvn clean test
 
 | Metric | Value       |
 |---|-------------|
-| Test classes | 32          |
+| Test classes | 33          |
 | Test methods (`@Test`) | 279         |
 | Passed / Failed / Skipped | 279 / 0 / 0 |
-| Total time | `16.084 s`  |
+| Total time | `15.790 s`  |
 
 ## 4. Coverage (from JaCoCo)
 
@@ -36,19 +36,20 @@ JaCoCo counters: *Instructions* = bytecode instructions, *Branches* = `if`/`swit
 
 | Instructions | Branches |
 |--------------|----------|
-| `95` %       | `90` %   |
+| `95` %       | `89` %   |
 
 ### 4.2 By package
 
 | Package                                  | Instructions | Branches |
 |------------------------------------------|--------------|----------|
-| `com.rentaltracker` (Main)               | `89%`        | `85%`    |
+| `com.rentaltracker` (Main)               | `88%`        | `81%`    |
 | `com.rentaltracker.common`               | `100%`       | `100%`   |
 | `com.rentaltracker.domain`               | `97%`        | `n/a`    |
 | `com.rentaltracker.infrastracture`       | `92%`        | `90%`    |
 | `com.rentaltracker.logging`              | `97%`        | `86%`    |
 | `com.rentaltracker.repository`           | `93%`        | `87%`    |
 | `com.rentaltracker.repository.exception` | `100%`       | `n/a`    |
+| `com.rentaltracker.security`             | `86%`        | `50`     |
 | `com.rentaltracker.service`              | `95%`        | `91%`    |
 | `com.rentaltracker.transport`            | `98%`        | `96%`    |
 
@@ -65,7 +66,7 @@ JaCoCo counters: *Instructions* = bytecode instructions, *Branches* = `if`/`swit
 | "Not found after the update" (`StorageException`) in `ItemService.changeStatus` and `RentalService.confirmReturn` | Same reason: the row was read a moment earlier in the same transaction. |
 
 ## 6. Test inventory
-### 6.1 Unit tests (no DB) — 18 classes, 110 tests
+### 6.1 Unit tests (no DB) — 18 classes, 111 tests
 
 | Class | Tests | What it proves |
 |---|---|---|
@@ -75,7 +76,7 @@ JaCoCo counters: *Instructions* = bytecode instructions, *Branches* = `if`/`swit
 | `RentalValidatorTest` | 3 | Days 1–365 are accepted, zero and negative and more than 365 are rejected. |
 | `CredentialsValidatorTest` | 3 | A short password is accepted at login; blank fields are rejected; the password is hidden in `toString`. |
 | `PagingTest` | 6 | `PageRequest` offsets, first/previous/next, `Page` flags and immutability. |
-| `ServiceExceptionsTest` | 4 | Message of `InvalidStateTransitionException`, business-error hierarchy, `StorageException` keeps message and cause and is not a business error. |
+| `ServiceExceptionsTest` | 5 | Message of `InvalidStateTransitionException`, business-error hierarchy, `StorageException` keeps message and cause and is not a business error. |
 | `RepositoryExceptionsTest` | 5 | Both constructors of `RepositoryException` and `RecordNotFoundException`; message and cause of every subclass; which subclasses are constraint violations. |
 | `InfrastructureExceptionsTest` | 3 | `SampleDataException` (with and without cause), `DatabaseUnavailableException`. |
 | `SqlSupportTest` | 4 | Time and money conversion in both directions; invalid time rejected. |

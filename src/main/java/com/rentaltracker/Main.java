@@ -30,7 +30,7 @@ public class Main {
     }
 
     public static int run(String[] args) {
-        String path = DEFAULT_DB_PATH;
+        String path = System.getenv().getOrDefault("DB_PATH", DEFAULT_DB_PATH);
         boolean loadSampleData = false;
         for (String arg : args) {
             if (arg.equals("--sample-data")) {
@@ -43,8 +43,13 @@ public class Main {
                 path = arg;
             }
         }
-        Path lofFile = Path.of(path).toAbsolutePath().resolveSibling(LOG_FILE_NAME);
-        try (JavaUtilLoggingEventLog log = JavaUtilLoggingEventLog.forFile(lofFile, CONSOLE_LOG_LEVEL)) {
+        String logPath = System.getenv("LOG_PATH");
+
+        Path logFile = logPath != null
+                ? Path.of(logPath).toAbsolutePath()
+                : Path.of(path).toAbsolutePath().resolveSibling(LOG_FILE_NAME);
+
+        try (JavaUtilLoggingEventLog log = JavaUtilLoggingEventLog.forFile(logFile, CONSOLE_LOG_LEVEL)) {
             return start(path, loadSampleData, log);
         }
     }
