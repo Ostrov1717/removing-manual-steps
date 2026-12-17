@@ -18,10 +18,11 @@ Do you have an account?
 ```
 
 - Lists are displayed in pages of 5 entries each; "Next page" and "Previous page" options appear only when additional pages exist.
-- Upon the first launch, the application prompts for the owner's name and saves it; subsequently, it retrieves this name from the database.
+- Nothing about the session is stored: leaving the application logs the user out, the next launch asks for the account again.
 - Rental records are never deleted — they serve as a permanent history (tracking who rented what and when).
 
 ## Prerequisites
+Either Docker (see *Running in Docker*) or:
 - **JDK 21 or later**
 - **Apache Maven 3.9 or later**
 - **Dependencies:** `org.xerial:sqlite-jdbc`, `com.password4j:password4j` (bcrypt), and `org.junit.jupiter:junit-jupiter` for testing.
@@ -35,39 +36,48 @@ java -jar target/rentaltracker.jar [database file] [--sample-data]
 | Argument          | Meaning |
 |-------------------|---|
 | `[database file]` | path to the SQLite file; defaults to `rental-tracker.db` in the working directory. The file and tables are created upon the first run |
-| `--sample-data`   | Load the test data (`src/main/resources/db/sample-data.sql`): 1 owner (liisa), 3 tenants, 14 items, and 7 rentals. This only works on an empty database. To reload, delete the database file.|
+| `--sample-data`   | Load the test data (`src/main/resources/db/sample-data.sql`): 4 users without passwords (liisa, meelis, marili, siim), 14 items (all owned by liisa) and 7 rentals. This only works on an empty database. To reload, delete the database file.|
 
 ## Running in Docker
 
 Only Docker is needed: no JDK, no Maven. The image is built in two stages: Maven builds one self-contained jar (the tests run during the build), and only that jar goes into a small JRE image that runs as a non-root user.
 
 ```
-docker compose run --rm rental-tracker                  # build (if needed) and start
-docker compose run --rm rental-tracker --sample-data    # the arguments are passed to the application
+docker compose run --rm app                  # build (if needed) and start
+docker compose run --rm app --sample-data    # the arguments are passed to the application
 ```
 
-Without Compose:
+Without Compose (the same settings typed by hand):
 
 ```
 docker build -t rental-tracker .
-docker run -it --rm -v rental-tracker-data:/data rental-tracker
+docker run -it --rm -v rental-tracker-db:/data -v rental-tracker-logs:/logs rental-tracker
 ```
 
+`compose.yaml` describes the service `app`: it is built from the `Dockerfile`, gets the keyboard and a terminal, the environment variables below and two named volumes.
+
+| Variable | Meaning | Value in `compose.yaml` |
+|---|---|---|
+| `DB_PATH` | The SQLite database file. An argument given to the application wins over it. | `/data/rental-tracker.db` (volume `rental-tracker-db`) |
+| `LOG_PATH` | The log file. If it is not set, `app.log` is written next to the database. | `/logs/app.log` (volume `rental-tracker-logs`) |
+| `TZ` | Time zone in which time is shown (it is stored in UTC). | the `TZ` of your shell or `.env` file, `Europe/Kyiv` if not set |
+
 - `-it` is required: the application reads the keyboard, and the password prompt is hidden only when a terminal is attached.
-- **Where the data is.** The database (`rental-tracker.db`) and the log (`app.log`) are in the container's `/data`, which is a volume, never a layer of the container. The named volume `rental-tracker-data` exists independently of containers and images, so stopping, deleting (`--rm`), rebuilding or updating the image does not touch the data. Compose and the `docker run` command above use the same volume name, so they share the data.
-- A plain `docker run -it rental-tracker` also works (the `VOLUME /data` instruction creates an anonymous volume), but every new container then gets its own empty database. Add `-v rental-tracker-data:/data` to keep the data between containers.
-- **Time zone.** Time is stored in UTC and shown in the container's time zone (UTC by default). Compose takes it from the `TZ` variable of the shell or of a `.env` file (`Europe/Kyiv` if not set); with `docker run`: `-e TZ=Europe/Kyiv`.
-- **Log.** Records are also printed to the terminal; the full log, with stack traces, is in the volume: `docker run --rm -v rental-tracker-data:/data --entrypoint cat rental-tracker /data/app.log`.
-- **Backup and reset.** Copy the database: `docker run --rm -v rental-tracker-data:/data -v "$PWD":/backup --entrypoint cp rental-tracker /data/rental-tracker.db /backup/` (the file appears in the current directory; on Windows write the path instead of `$PWD`). Delete all data: `docker volume rm rental-tracker-data` (only when no container uses it). Copy the log-file: `docker run --rm -v rental-tracker-data:/data -v "$PWD":/backup --entrypoint cp rental-tracker /data/app.log /backup/`
-- **Windows, Git Bash.** Git Bash rewrites arguments that look like Unix paths (`/data/app.log` becomes `C:/Program Files/Git/data/app.log`), and the commands above fail with "No such file". Put `MSYS_NO_PATHCONV=1` in front of the `docker run` command (or write `//data/app.log`). PowerShell and `cmd` are not affected; there `$PWD` is written `${PWD}` (PowerShell) or `%cd%` (cmd).
+- **Where the data is.** The database and the log are in the container's `/data` and `/logs`, which are volumes, never a layer of the container. The named volumes `rental-tracker-db` and `rental-tracker-logs` exist independently of containers and images: stopping, `docker compose down`, `--rm`, rebuilding or updating the image does not touch the data. Only `docker compose down -v` (or `docker volume rm`) deletes it. Compose and the `docker run` command above use the same volume names, so they share the data.
+- A plain `docker run -it rental-tracker` also works (the image has the same default paths and `VOLUME` instructions create anonymous volumes), but every new container then gets its own empty database. Attach the named volumes to keep the data between containers.
+- **Log.** Records are also printed to the terminal; the full log, with stack traces, is in the volume: `docker run --rm -v rental-tracker-logs:/logs --entrypoint cat rental-tracker /logs/app.log`.
+- **Backup and reset.** Copy the database: `docker run --rm -v rental-tracker-db:/data -v "$PWD":/backup --entrypoint cp rental-tracker /data/rental-tracker.db /backup/` (the file appears in the current directory; for the log use `rental-tracker-logs`, `/logs/app.log`). Delete all data: `docker volume rm rental-tracker-db rental-tracker-logs` (only when no container uses them).
+- **Windows, Git Bash.** Git Bash rewrites arguments that look like Unix paths (`/data/app.log` becomes `C:/Program Files/Git/data/app.log`), and the commands above fail with "No such file". Put `MSYS_NO_PATHCONV=1` in front of the `docker run` command (or write `//data/...`). PowerShell and `cmd` are not affected; there `$PWD` is written `${PWD}` (PowerShell) or `%cd%` (cmd).
 - To skip the tests while building: `docker build --build-arg SKIP_TESTS=true -t rental-tracker .`
 - `--sample-data` works only on an empty database. The sample users have no password and cannot log in: register your own account.
 
-| File | Purpose |
-|---|---|
-| `Dockerfile` | Build stage (Maven, tests, the jar) and run stage (JRE, user `app`, `/data` volume, start command). |
-| `docker-compose.yml` | Names the image, attaches the keyboard and terminal, sets the time zone, attaches the named volume. Makes the start a one-liner. |
-| `.dockerignore` | Keeps `.git`, `target`, local `*.db` and `*.log` files out of the build, so they cannot end up in the image and the build cache is not invalidated by them. |
+| File                  | Purpose |
+|-----------------------|---|
+| `Dockerfile`          | Build stage (Maven, tests, the jar) and run stage (JRE, user `app`, volumes `/data` and `/logs`, default paths, start command). |
+| `docker-compose.yaml` | Service `app`, environment variables, the two named volumes. Makes the start a one-liner. |
+| `.dockerignore`       | Keeps `.git`, `target`, local `*.db` and `*.log` files out of the build, so they cannot end up in the image and the build cache is not invalidated by them. |
+
+The database file can also be set with the environment variable `DB_PATH` and the log file with `LOG_PATH` (used by the Docker setup below). Order: the argument, then `DB_PATH`, then the default; the log is `LOG_PATH`, or `app.log` next to the database. An empty variable counts as not set.
 
 ## Architecture
 

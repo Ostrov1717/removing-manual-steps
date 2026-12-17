@@ -14,16 +14,23 @@ RUN --mount=type=cache,target=/root/.m2 \
 
 # ---------- Stage 2: run (JRE only) ----------
 FROM eclipse-temurin:21-jre
-# Not root. /data belongs to this user; it is created BEFORE the VOLUME instruction,
+# Not root. /data (the database) and /logs (the log file) belong to this user. They are created BEFORE
+# the VOLUME instruction, so a volume attached there inherits the owner and the application can write to it.
 RUN useradd --system --uid 10001 --user-group --no-create-home app \
- && mkdir /data \
- && chown app /data
+    && mkdir -p /data /logs \
+    && chown app:app /data /logs
 WORKDIR /app
 COPY --from=build /build/target/rentaltracker.jar app.jar
 
-# The database (rental-tracker.db) and the log (app.log) are written to /data.
-VOLUME /data
+# Where the application writes (read by Main). docker-compose.yaml sets the same variables explicitly;
+# the defaults here make a plain "docker run -it rental-tracker" work too.
+ENV DB_PATH=/data/rental-tracker.db \
+    LOG_PATH=/logs/app.log
+
+# Both directories are volumes: nothing is ever stored in the container's own layer.
+# To keep the data between containers attach named volumes (compose.yaml does it).
+VOLUME ["/data", "/logs"]
 
 USER app
 
-ENTRYPOINT ["java", "-XX:+UseSerialGC", "-Xmx256m", "-jar", "/app/app.jar", "/data/rental-tracker.db"]
+ENTRYPOINT ["java", "-XX:+UseSerialGC", "-Xmx256m", "-jar", "/app/app.jar"]
